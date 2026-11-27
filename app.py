@@ -194,7 +194,9 @@ def parse_json_response(response_text):
             raise ValueError("JSON not found")
         return json.loads(match.group(0))
 
-def generate_intro_outro(model, content_text, program_name, tone, language, episode_length="short"):
+def generate_intro_outro(
+    model, content_text, program_name, tone, language, episode_length="short", *, include_follow_request=True
+):
     length_guides = {
         "short": {
             "label": "ショート版",
@@ -234,32 +236,27 @@ def generate_intro_outro(model, content_text, program_name, tone, language, epis
     theme = str(data.get("theme", "")).strip() or "今回のテーマ"
     summary = str(data.get("summary", "")).strip() or f"今回は、{length_config['focus_fallback']}をわかりやすく見つめていきます。"
 
-    intro_text = f"""
-    みなさんこんにちは。ミマモリワンのラジオのお時間がやってきました。
-
-    この番組では、DJのヤスシが日常生活の中で気になったニュースや新聞記事などについて、独自の調査を踏まえて深掘りしていきます。
-
-    今日の放送が、あなたの経験や知識をちょっとだけ豊かにするきっかけになればうれしいです。
-
-    さて、今回のミマモリワンでは、{theme}についてご紹介します。
-
-    {summary}
-
-    {length_config["intro_guide"]}
-
-    それでは、本編をお楽しみください。
-    """.strip()
-
-    outro_text = """
-    さて、本日のミマモリワンはいかがでしたでしょうか。
-
-    今回の放送が、あなたにとって少しでもお役に立つ番組となっていればうれしいです。
-
-    今後も、日常生活の中で気になったニュースや話題を、わかりやすく深掘りしてお届けしていきます。
-
-    それでは、また次回をお楽しみに。
-    """.strip()
-
+    intro_paragraphs = [
+        "みなさんこんにちは。ミマモリワンのラジオのお時間がやってきました。",
+        "この番組では、DJのヤスシが日常生活の中で気になったニュースや新聞記事などについて、独自の調査を踏まえて深掘りしていきます。",
+        "今日の放送が、あなたの経験や知識をちょっとだけ豊かにするきっかけになればうれしいです。",
+        "新しいエピソードのお知らせを受け取りたい方は、お聴きのアプリでこの番組をフォローして、通知をオンにしてくださいね。"
+        if include_follow_request else "",
+        f"さて、今回のミマモリワンでは、{theme}についてご紹介します。",
+        summary,
+        length_config["intro_guide"],
+        "それでは、本編をお楽しみください。",
+    ]
+    outro_paragraphs = [
+        "さて、本日のミマモリワンはいかがでしたでしょうか。",
+        "今回の放送が、あなたにとって少しでもお役に立つ番組となっていればうれしいです。",
+        "今後も、日常生活の中で気になったニュースや話題を、わかりやすく深掘りしてお届けしていきます。",
+        "よかったら番組をフォローしてくださいね。通知をオンにしておくと、次のエピソードのお知らせが届きます。"
+        if include_follow_request else "",
+        "それでは、また次回をお楽しみに。",
+    ]
+    intro_text = "\n\n".join(paragraph for paragraph in intro_paragraphs if paragraph)
+    outro_text = "\n\n".join(paragraph for paragraph in outro_paragraphs if paragraph)
     return intro_text, outro_text
 
 def write_tts_mp3(client_openai, text, output_path, voice="alloy", speed=1.0):
@@ -531,6 +528,12 @@ elif input_mode == "NotebookLM音声を番組化":
     else:
         st.caption("背景にある問題点や論点にも触れ、じっくり深掘りする冒頭案内にします。")
 
+    notebook_include_follow_request = st.checkbox(
+        "冒頭と締めにポッドキャストのフォロー案内を入れる",
+        value=True,
+        key="notebook_include_follow_request",
+    )
+
 # 生成ロジック
 if input_mode == "NotebookLM音声を番組化":
     if st.button("🎙️ NotebookLM音声を番組化する", use_container_width=True):
@@ -581,7 +584,8 @@ if input_mode == "NotebookLM音声を番組化":
                     notebook_program_name,
                     notebook_tone,
                     language,
-                    notebook_episode_length
+                    notebook_episode_length,
+                    include_follow_request=notebook_include_follow_request,
                 )
             except Exception:
                 st.error("Geminiによる冒頭挨拶・締め挨拶の生成に失敗しました。")

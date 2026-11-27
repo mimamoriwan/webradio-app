@@ -306,3 +306,8 @@ This is not currently blocking the MVP. Migration to `google.genai` is a future 
 - Decide whether to keep, hide, or refactor the old URL/PDF generation mode.
 - Improve loudness normalization for consistent BGM/main voice balance.
 - Add a more explicit UI note that NotebookLM mode is the main recommended workflow.
+
+## 2026-11-27 Podcast follow request
+
+- NotebookLM番組化のショート版とロング版で、冒頭と締めのDJナレーションに番組のフォローと新着エピソードの通知設定を案内するコメントを追加した。案内は初期状態でオンになり、生成ボタンの上にあるチェックボックスで外せる。
+- `webradio.test` の実画面で、案内が初期状態でオンになり、オフに切り替えられることを確認した。Streamlitのテストで両版のオン・オフ、音声合成に渡す台本、テスト音源のMP3出力を確認した。Geminiの応答にはテストデータを使用した。
